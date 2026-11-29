@@ -6,7 +6,7 @@
   let cfg={...defaults,...(B.getValue(KEY,{})||{})};
    // Brak zoomu: takze starsze zapisane ustawienia nie moga go przywrocic.
    cfg.zoom=1;
-  const DEFAULT_COLORS={hero:'#fa0000',player:'#63caff',playerGroup:'#ffffff',playerClan:'#ffcf40',playerFriend:'#35df45',playerEnemy:'#ff3434',playerAlly:'#b66bff',playerClanEnemy:'#ff8030',playerWanted:'#ff69b4',npc:'#fbff00',object:'#fcff42',gateway:'#0082e6',respawn:'#ff0000',respawnCheckedBorder:'#64ffe9',monsterGroupBorder:'#ff67c8',monsterNormal:'#8f8f8f',monsterElite:'#ff9b48',monsterElite2:'#9800eb',monsterElite3:'#ffbb66',monsterColossus:'#e657ff',monsterHero:'#33eb00',monsterTitan:'#f078df',itemRecovery:'#f240da',itemNormal:'#f1f5f9',itemUnique:'#ff9b48',itemHeroic:'#58d7ff',itemLegendary:'#ffd15a'};
+  const DEFAULT_COLORS={hero:'#fa0000',player:'#ffffff',playerGroup:'#9d00d6',playerClan:'#42ffe0',playerFriend:'#35df45',playerEnemy:'#ff3434',playerAlly:'#a8b7ff',playerClanEnemy:'#ff3300',playerWanted:'#ff69b4',npc:'#fbff00',object:'#fcff42',gateway:'#0082e6',respawn:'#ff0000',respawnCheckedBorder:'#64ffe9',monsterGroupBorder:'#ff67c8',monsterNormal:'#8f8f8f',monsterElite:'#ff9b48',monsterElite2:'#9800eb',monsterElite3:'#ffbb66',monsterColossus:'#e657ff',monsterHero:'#33eb00',monsterTitan:'#f078df',itemRecovery:'#f240da',itemNormal:'#f1f5f9',itemUnique:'#ff9b48',itemHeroic:'#58d7ff',itemLegendary:'#ffd15a'};
   const COLOR_LABELS={hero:'Moja postać',player:'Inni gracze',playerGroup:'Członkowie grupy',playerClan:'Klanowicze',playerFriend:'Przyjaciele',playerEnemy:'Wrogowie',playerAlly:'Sojusznicy',playerClanEnemy:'Wrogie klany',playerWanted:'Poszukiwani',npc:'NPC',object:'Obiekty interaktywne',gateway:'Przejścia',respawn:'Respawny herosów',respawnCheckedBorder:'Obramówka sprawdzonego respu',monsterGroupBorder:'Obramówka grupy potworów',monsterNormal:'Potwory zwykłe',monsterElite:'Elity',monsterElite2:'Elity II',monsterElite3:'Elity III',monsterColossus:'Kolosi',monsterHero:'Herosi',monsterTitan:'Tytani',itemRecovery:'Przedmioty odradzające się',itemNormal:'Przedmioty zwykłe',itemUnique:'Przedmioty unikatowe',itemHeroic:'Przedmioty heroiczne',itemLegendary:'Przedmioty legendarne'};
   // Stare instalacje domyslnie otrzymuja Q.
   if(typeof cfg.hotkey!=="string"||!/^((Key[A-Z])|(Digit[0-9])|(F(?:[1-9]|1[0-2])))$/.test(cfg.hotkey))cfg.hotkey="KeyQ";
@@ -424,7 +424,12 @@
   function playerColorKey(o,e){
     let kind='';
     try{kind=e?.others?.findKindOther?.(o)??o?.getKind?.()??''}catch{try{kind=o?.getKind?.()??''}catch{}}
-    return PLAYER_KINDS[String(kind).toLowerCase().replace(/[^a-z]/g,'')]||'player';
+    const nativeClass=PLAYER_KINDS[String(kind).toLowerCase().replace(/[^a-z]/g,'')];
+    if(nativeClass==='playerGroup'||nativeClass==='playerWanted')return nativeClass;
+    const clanId=clan=>Number(clan&&typeof clan==='object'?clan.id:clan);
+    const ownClan=clanId(e?.hero?.d?.clan), otherClan=clanId(o?.d?.clan);
+    if(Number.isFinite(ownClan)&&ownClan>0&&ownClan===otherClan)return 'playerClan';
+    return nativeClass||'player';
   }
   function getMarkers(e){
     const players=safeDrawable(e?.others).filter(o=>o?.isPlayer===true&&o?.d&&Number.isFinite(Number(o.d.x))&&Number.isFinite(Number(o.d.y)))
@@ -1136,12 +1141,12 @@
       groups[kind]=(groups[kind]||0)+1;
     }
     const m=getMarkers(e);
-    const result={version:'0.5.41',map:e?.map?.d?.name,rawNpcs:raw.length,
+    const result={version:'0.5.43',map:e?.map?.d?.name,rawNpcs:raw.length,
       groups,monsters:m.monsters.length,npcs:m.npcs.length,
       groundItems:safeGroundItems(e).length,items:m.items.length};
     console.table(result.groups);console.log('[Minimapa+] Diagnostyka',result);
     return result;
   }
-  window.TeriashMinimapPlus={openSettings,toggle,destroy,diagnostics,version:'0.5.41'};
+  window.TeriashMinimapPlus={openSettings,toggle,destroy,diagnostics,version:'0.5.43'};
   if(cfg.visible)render();
 })();
