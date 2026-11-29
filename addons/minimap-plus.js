@@ -6,8 +6,8 @@
   let cfg={...defaults,...(B.getValue(KEY,{})||{})};
    // Brak zoomu: takze starsze zapisane ustawienia nie moga go przywrocic.
    cfg.zoom=1;
-  const DEFAULT_COLORS={hero:'#fa0000',player:'#63caff',npc:'#fbff00',object:'#fcff42',gateway:'#0082e6',respawn:'#ff0000',respawnCheckedBorder:'#64ffe9',monsterGroupBorder:'#ff67c8',monsterNormal:'#8f8f8f',monsterElite:'#ff9b48',monsterElite2:'#9800eb',monsterElite3:'#ffbb66',monsterColossus:'#e657ff',monsterHero:'#33eb00',monsterTitan:'#f078df',itemRecovery:'#f240da',itemNormal:'#f1f5f9',itemUnique:'#ff9b48',itemHeroic:'#58d7ff',itemLegendary:'#ffd15a'};
-  const COLOR_LABELS={hero:'Moja postać',player:'Inni gracze',npc:'NPC',object:'Obiekty interaktywne',gateway:'Przejścia',respawn:'Respawny herosów',respawnCheckedBorder:'Obramówka sprawdzonego respu',monsterGroupBorder:'Obramówka grupy potworów',monsterNormal:'Potwory zwykłe',monsterElite:'Elity',monsterElite2:'Elity II',monsterElite3:'Elity III',monsterColossus:'Kolosi',monsterHero:'Herosi',monsterTitan:'Tytani',itemRecovery:'Przedmioty odradzające się',itemNormal:'Przedmioty zwykłe',itemUnique:'Przedmioty unikatowe',itemHeroic:'Przedmioty heroiczne',itemLegendary:'Przedmioty legendarne'};
+  const DEFAULT_COLORS={hero:'#fa0000',player:'#63caff',playerGroup:'#ffffff',playerClan:'#ffcf40',playerFriend:'#35df45',playerEnemy:'#ff3434',playerAlly:'#b66bff',playerClanEnemy:'#ff8030',playerWanted:'#ff69b4',npc:'#fbff00',object:'#fcff42',gateway:'#0082e6',respawn:'#ff0000',respawnCheckedBorder:'#64ffe9',monsterGroupBorder:'#ff67c8',monsterNormal:'#8f8f8f',monsterElite:'#ff9b48',monsterElite2:'#9800eb',monsterElite3:'#ffbb66',monsterColossus:'#e657ff',monsterHero:'#33eb00',monsterTitan:'#f078df',itemRecovery:'#f240da',itemNormal:'#f1f5f9',itemUnique:'#ff9b48',itemHeroic:'#58d7ff',itemLegendary:'#ffd15a'};
+  const COLOR_LABELS={hero:'Moja postać',player:'Inni gracze',playerGroup:'Członkowie grupy',playerClan:'Klanowicze',playerFriend:'Przyjaciele',playerEnemy:'Wrogowie',playerAlly:'Sojusznicy',playerClanEnemy:'Wrogie klany',playerWanted:'Poszukiwani',npc:'NPC',object:'Obiekty interaktywne',gateway:'Przejścia',respawn:'Respawny herosów',respawnCheckedBorder:'Obramówka sprawdzonego respu',monsterGroupBorder:'Obramówka grupy potworów',monsterNormal:'Potwory zwykłe',monsterElite:'Elity',monsterElite2:'Elity II',monsterElite3:'Elity III',monsterColossus:'Kolosi',monsterHero:'Herosi',monsterTitan:'Tytani',itemRecovery:'Przedmioty odradzające się',itemNormal:'Przedmioty zwykłe',itemUnique:'Przedmioty unikatowe',itemHeroic:'Przedmioty heroiczne',itemLegendary:'Przedmioty legendarne'};
   // Stare instalacje domyslnie otrzymuja Q.
   if(typeof cfg.hotkey!=="string"||!/^((Key[A-Z])|(Digit[0-9])|(F(?:[1-9]|1[0-2])))$/.test(cfg.hotkey))cfg.hotkey="KeyQ";
   const keyLabel=code=>code.startsWith("Key")?code.slice(3):code.startsWith("Digit")?code.slice(5):code;
@@ -59,7 +59,7 @@
     if(!query)return true;
     const fields=[p?.name,p?.nick,p?.raw?.d?.nick,p?.raw?.d?.name,
       p?.lvl,p?.level,p?.raw?.d?.lvl,category,p?.kind,
-      p?.monsterClass&&COLOR_LABELS[p.monsterClass]];
+      p?.monsterClass&&COLOR_LABELS[p.monsterClass],p?.playerClass&&COLOR_LABELS[p.playerClass],p?.playerClass&&PLAYER_RELATIONS[p.playerClass],p?.raw?.d?.clan?.name];
     return fields.some(v=>v!=null&&String(v).toLocaleLowerCase("pl").includes(query));
   }
   // Render do 60 FPS. Probkowanie obiektow czesciej, bez czekania na
@@ -419,9 +419,16 @@
       });
     }
   }
+  const PLAYER_KINDS={group:'playerGroup',clan:'playerClan',friend:'playerFriend',enemy:'playerEnemy',clanfriend:'playerAlly',clanenemy:'playerClanEnemy',wanted:'playerWanted'};
+  const PLAYER_RELATIONS={player:'Gracz',playerGroup:'Członek grupy',playerClan:'Klanowicz',playerFriend:'Przyjaciel',playerEnemy:'Wróg',playerAlly:'Sojusznik',playerClanEnemy:'Wrogi klan',playerWanted:'Poszukiwany'};
+  function playerColorKey(o,e){
+    let kind='';
+    try{kind=e?.others?.findKindOther?.(o)??o?.getKind?.()??''}catch{try{kind=o?.getKind?.()??''}catch{}}
+    return PLAYER_KINDS[String(kind).toLowerCase().replace(/[^a-z]/g,'')]||'player';
+  }
   function getMarkers(e){
     const players=safeDrawable(e?.others).filter(o=>o?.isPlayer===true&&o?.d&&Number.isFinite(Number(o.d.x))&&Number.isFinite(Number(o.d.y)))
-      .map(o=>({...coord(o),id:o.d.id,raw:o,kind:"player",lvl:o.d.lvl,prof:o.d.prof}));
+      .map(o=>({...coord(o),id:o.d.id,raw:o,kind:"player",playerClass:playerColorKey(o,e),lvl:o.d.lvl,prof:o.d.prof}));
     const all=safeDrawable(e?.npcs).filter(o=>o?.d&&Number.isFinite(Number(o.d.x))&&Number.isFinite(Number(o.d.y)));
     const npcs=[],objects=[],monsters=[],recovery=[];
     for(const o of all){
@@ -625,7 +632,7 @@
       subtitle=type==="npc"?"NPC":"Obiekt interaktywny";
       src=imageUrl(d.icon||d.img||raw?.getIcon?.());
     }else if(type==="player"||type==="hero"){
-      subtitle=[d.lvl?`Poziom: ${d.lvl}`:"",d.prof?`Profesja: ${d.prof}`:""].filter(Boolean).join(" • ")||"Gracz";
+      subtitle=[d.lvl?`Poziom: ${d.lvl}`:"",d.prof?`Profesja: ${d.prof}`:"",type==="player"?PLAYER_RELATIONS[p.playerClass||"player"]:""].filter(Boolean).join(" • ")||"Gracz";
       outfits=outfitCandidates(d.outfit||d.icon||d.img||raw?.getIcon?.());
       src=outfits[0]||"";
     }else if(type==="item"){
@@ -948,7 +955,7 @@
     }
     // Specjalne ikony sa niezalezne od widocznosci zwyklych kwadratow NPC.
     drawNpcIcons(m.npcs,ox,oy,scale,s);
-    if(cfg.players)for(const v of m.players)mark(smoothPosition(v,'player',now),color('player'),3.5,'player');
+    if(cfg.players)for(const v of m.players)mark(smoothPosition(v,'player',now),color(v.playerClass||'player'),3.5,'player');
     const own=coord(d.hero);
     if(own)mark(smoothPosition({...own,id:d.hero.id??'self',raw:{d:d.hero},kind:'hero'},'hero',now),color('hero'),5,'hero');
     // Rysuj ramki NA KONCU, aby NPC, przedmioty i gracze ich nie zaslaniali.
@@ -1129,12 +1136,12 @@
       groups[kind]=(groups[kind]||0)+1;
     }
     const m=getMarkers(e);
-    const result={version:'0.5.34',map:e?.map?.d?.name,rawNpcs:raw.length,
+    const result={version:'0.5.41',map:e?.map?.d?.name,rawNpcs:raw.length,
       groups,monsters:m.monsters.length,npcs:m.npcs.length,
       groundItems:safeGroundItems(e).length,items:m.items.length};
     console.table(result.groups);console.log('[Minimapa+] Diagnostyka',result);
     return result;
   }
-  window.TeriashMinimapPlus={openSettings,toggle,destroy,diagnostics,version:'0.5.34'};
+  window.TeriashMinimapPlus={openSettings,toggle,destroy,diagnostics,version:'0.5.41'};
   if(cfg.visible)render();
 })();
