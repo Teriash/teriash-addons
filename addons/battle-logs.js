@@ -5,9 +5,8 @@
   const KEY="teriashAddons.battleLogs.settings";
   const defaults={mode:"normal",width:350,height:430,selector:""};
   let config={...defaults,...(B.getValue(KEY,{})||{})};
-  if(config.mode==="left" && config.width===650) {config.width=350;B.setValue(KEY,config)}
   let panel=null,target=null,original=null,interval=null,lastLayout="";
-  const props=["width","height","translate"];
+  const props=["width","height","translate","--ta-bl-right"];
   const css=document.createElement('style');
   css.id='ta-battle-logs-css';
   css.textContent=`
@@ -19,28 +18,23 @@
     #ta-bl-settings input{width:90px;background:#091317;color:white;border:1px solid #397782;border-radius:5px;padding:6px}
     #ta-bl-settings .bl-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
     #ta-bl-settings .bl-note{font-size:11px;color:#9fb8c0;margin-top:12px;line-height:1.5}
-    /* Nie zmieniamy układu całej sceny, tylko oryginalny panel. */
-    .battle-controller.ta-bl-sized{box-sizing:border-box!important;max-width:none!important;max-height:none!important;z-index:9999!important}
-    .battle-controller.ta-bl-sized>.battle-content{box-sizing:border-box!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important}
-    .battle-controller.ta-bl-sized .battle-content>.left-column,
-    .battle-controller.ta-bl-sized .battle-content>.right-column{
-      box-sizing:border-box!important;top:32px!important;bottom:49px!important;
-      height:auto!important;max-height:none!important;overflow:hidden!important
-    }
-    .battle-controller.ta-bl-sized .left-column>.scroll-wrapper,
-    .battle-controller.ta-bl-sized .right-column>.scroll-wrapper{
-      height:100%!important;max-height:100%!important;overflow:hidden!important
-    }
-    .battle-controller.ta-bl-sized .battle-content>.left-column{left:20px!important;right:60px!important;width:auto!important;min-width:0!important}
-    .battle-controller.ta-bl-sized .battle-content>.right-column{left:auto!important;right:20px!important;width:36px!important;min-width:36px!important}
-    .battle-controller.ta-bl-sized .left-column>.scroll-wrapper,
-    .battle-controller.ta-bl-sized .right-column>.scroll-wrapper,
-    .battle-controller.ta-bl-sized .left-column>.scroll-wrapper>.scroll-pane,
-    .battle-controller.ta-bl-sized .right-column>.scroll-wrapper>.scroll-pane{box-sizing:border-box!important;width:100%!important;height:100%!important}
-    .battle-controller.ta-bl-sized .left-column .battle-msg{box-sizing:border-box!important;width:100%!important;max-width:100%!important;overflow-wrap:anywhere!important}
-    .battle-controller.ta-bl-sized .graphics .divide-wood{left:auto!important;right:56px!important}
-    .battle-controller.ta-bl-sized .battle-content>.buttons-wrapper{bottom:0!important}
-    .battle-controller.ta-bl-sized .battle-content>.time-wrapper{top:0!important}
+    .battle-controller.ta-bl-sized{box-sizing:border-box!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;z-index:9999!important}
+    .battle-controller.ta-bl-sized .battle-content,
+    .battle-controller.ta-bl-sized .graphics{box-sizing:border-box!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important}
+    .battle-controller.ta-bl-sized .battle-content .left-column,
+    .battle-controller.ta-bl-sized .battle-content .right-column{position:absolute!important;box-sizing:border-box!important;top:32px!important;bottom:49px!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
+    .battle-controller.ta-bl-sized .battle-content .left-column{left:20px!important;right:calc(var(--ta-bl-right,44px) + 26px)!important;width:auto!important;min-width:0!important;max-width:none!important}
+    .battle-controller.ta-bl-sized .battle-content .right-column{left:auto!important;right:20px!important;width:var(--ta-bl-right,44px)!important;min-width:0!important;max-width:none!important}
+    .battle-controller.ta-bl-sized :is(.left-column,.right-column) :is(.scroll-wrapper,.scroll-pane){box-sizing:border-box!important;width:100%!important;max-width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important}
+    .battle-controller.ta-bl-sized .left-column .battle-msg{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important}
+    .battle-controller.ta-bl-sized .right-column .turn-prediction{box-sizing:border-box!important;width:100%!important;max-width:100%!important}
+    .battle-controller.ta-bl-sized .right-column .turn-prediction__item{box-sizing:border-box!important;width:100%!important;max-width:100%!important}
+    .battle-controller.ta-bl-sized .right-column .turn-prediction__av{flex-shrink:0!important}
+    .battle-controller.ta-bl-sized .graphics .divide-wood{left:auto!important;right:calc(var(--ta-bl-right,44px) + 20px)!important;top:32px!important;bottom:49px!important;height:auto!important}
+    .battle-controller.ta-bl-sized .graphics .middle-graphic{top:32px!important;bottom:49px!important;height:auto!important}
+    .battle-controller.ta-bl-sized .graphics .bottom-graphic{top:auto!important;bottom:0!important}
+    .battle-controller.ta-bl-sized .battle-content .buttons-wrapper{bottom:0!important}
+    .battle-controller.ta-bl-sized .battle-content .time-wrapper{top:0!important}
 
   `;
   document.head.appendChild(css);
@@ -85,18 +79,21 @@
     target.classList.add('ta-bl-sized');
     target.style.setProperty('width',width+'px','important');
     target.style.setProperty('height',height+'px','important');
+    target.style.setProperty('--ta-bl-right',width>=500?'180px':'44px');
     // CSS translate jest niezależne od natywnego transform Margonem.
     target.style.removeProperty('translate');
     const base=target.getBoundingClientRect();
-    const x=config.mode==='left'?left:Math.max(left,Math.round((innerWidth-width)/2));
-    const y=config.mode==='left'?top:Math.max(top,innerHeight-height-bottom);
+    const scaleX=base.width/(target.offsetWidth||base.width)||1;
+    const scaleY=base.height/(target.offsetHeight||base.height)||1;
+    const x=config.mode==='left'?left:Math.max(left,Math.round((innerWidth-base.width)/2));
+    const y=config.mode==='left'?top:Math.max(top,innerHeight-base.height-bottom);
     target.style.setProperty('translate',
-      `${Math.round(x-base.left)}px ${Math.round(y-base.top)}px`,'important');
+      `${Math.round((x-base.left)/scaleX)}px ${Math.round((y-base.top)/scaleY)}px`,'important');
     // Rodzic może przycinać panel. W takim wypadku nie wymuszamy
     // ryzykownego przesuwania DOM ani ingerencji w mechanikę walki.
 
   }
-  function setMode(mode){config.mode=mode;save();restore();apply();render()}
+  function setMode(mode){config.mode=mode;save();lastLayout="";apply();render()}
   function pick(){window.mAlert?.('Okno walki jest wykrywane automatycznie. Dodatek zmienia wyłącznie jego wymiary i położenie.')}
   function render(){
     if(!panel)return;
