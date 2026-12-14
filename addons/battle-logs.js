@@ -66,7 +66,7 @@
     if(battleEnded(target)){restore();return;}
     const left=Math.max(12,Math.ceil(getChatRight()+12));
     const top=90,bottom=85;
-    const width=Math.min(Math.max(350,Number(config.width)||350),Math.max(350,innerWidth-left-20));
+    const width=Math.min(Math.max(350,Number(config.width)||350),Math.max(350,innerWidth-(config.mode==='left'?left:20)-20));
     const height=Math.min(Math.max(240,Number(config.height)||430),Math.max(240,innerHeight-top-bottom));
     const layout=[config.mode,width,height,left,innerWidth,innerHeight].join(':');
     if(lastLayout===layout && target.classList.contains('ta-bl-sized') && target.style.width===width+'px' && target.style.height===height+'px')return;
@@ -76,19 +76,22 @@
     // uciekanie okna (natywne centrowanie Margonem).
     target.classList.remove('ta-bl-sized');
     for(const [p,v,priority] of original){if(v)target.style.setProperty(p,v,priority);else target.style.removeProperty(p)}
+    // Measure the native window before resizing, including its actual HUD anchor.
+    const native=target.getBoundingClientRect();
     target.classList.add('ta-bl-sized');
     target.style.setProperty('width',width+'px','important');
     target.style.setProperty('height',height+'px','important');
     target.style.setProperty('--ta-bl-right',width>=500?'180px':'44px');
     // CSS translate jest niezależne od natywnego transform Margonem.
-    target.style.removeProperty('translate');
+    const nativeTranslate=getComputedStyle(target).translate.split(/\s+/).map(v=>parseFloat(v)||0);
+    if(nativeTranslate.length<2)nativeTranslate.push(0);
     const base=target.getBoundingClientRect();
     const scaleX=base.width/(target.offsetWidth||base.width)||1;
     const scaleY=base.height/(target.offsetHeight||base.height)||1;
-    const x=config.mode==='left'?left:Math.max(left,Math.round((innerWidth-base.width)/2));
-    const y=config.mode==='left'?top:Math.max(top,innerHeight-base.height-bottom);
+    const x=config.mode==='left'?left:native.left+(native.width-base.width)/2;
+    const y=config.mode==='left'?top:native.bottom-base.height;
     target.style.setProperty('translate',
-      `${Math.round((x-base.left)/scaleX)}px ${Math.round((y-base.top)/scaleY)}px`,'important');
+      `${Math.round((x-base.left)/scaleX+nativeTranslate[0])}px ${Math.round((y-base.top)/scaleY+nativeTranslate[1])}px`,'important');
     // Rodzic może przycinać panel. W takim wypadku nie wymuszamy
     // ryzykownego przesuwania DOM ani ingerencji w mechanikę walki.
 
