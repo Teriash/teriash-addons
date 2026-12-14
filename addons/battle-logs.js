@@ -10,7 +10,7 @@
   const css=document.createElement('style');
   css.id='ta-battle-logs-css';
   css.textContent=`
-    .battle-area.ta-bl-area{translate:0 calc(-1 * var(--ta-bl-lift,0px))!important}
+    .battle-area.ta-bl-area{bottom:var(--ta-bl-bottom)!important}
     #ta-bl-settings{position:fixed;z-index:2147483000;top:110px;left:110px;width:310px;box-sizing:border-box;background:#111b20;color:#e9f4f4;border:1px solid #267784;border-radius:12px;padding:16px;font:13px Arial,sans-serif;box-shadow:0 12px 35px #000a}
     #ta-bl-settings *{box-sizing:border-box}
     #ta-bl-settings .bl-head{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:bold;margin-bottom:13px}
@@ -40,28 +40,36 @@
   `;
   document.head.appendChild(css);
   // Move the native battle area as a whole; never modify warrior coordinates.
-  let area=null;
-  function restoreArea(){area?.classList.remove('ta-bl-area');area?.style.removeProperty('--ta-bl-lift');if(area)delete area.dataset.taBlLift;area=null;}
+  let area=null, nativePanelTop=null;
+  function restoreArea(){if(area){area.classList.remove('ta-bl-area');area.style.removeProperty('--ta-bl-bottom');}area=null;}
   function syncArea(){
     const battle=window.Engine?.battle;
-    if(config.mode!=='large'||!target||!battle?.getShow?.()||battle.getEndBattle?.()){restoreArea();return;}
-    const candidates=[...document.querySelectorAll('.battle-area')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
-    if(candidates.length!==1){restoreArea();return;}
-    const el=candidates[0];if(area!==el){restoreArea();area=el;}
-    const r=el.getBoundingClientRect(), p=target.getBoundingClientRect();
-    const scale= r.height/(el.offsetHeight||r.height)||1;
-    const old=Number(el.dataset.taBlLift)||0;
-    const naturalBottom=r.bottom+old*scale, naturalTop=r.top+old*scale;
-    const lift=Math.max(0,Math.min((naturalBottom-p.top+12)/scale,(naturalTop-8)/scale));
-    const next=Math.round(lift);
-    if(next!==old||!el.classList.contains('ta-bl-area')){el.style.setProperty('--ta-bl-lift',next+'px');el.dataset.taBlLift=String(next);el.classList.add('ta-bl-area');}
+    if(config.mode!=='large'||!target||!battle?.getShow?.()||battle.getEndBattle?.()||nativePanelTop===null){restoreArea();return;}
+    const root=battle.$?.[0] || battle.$;
+    const nativeArea=battle.getBattleArea?.();
+    const direct=nativeArea?.[0] || nativeArea;
+    const el=(direct?.matches?.('.battle-area')?direct:null)||root?.querySelector?.('.battle-area')||[...document.querySelectorAll('.battle-area')].find(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+    if(!el?.isConnected){restoreArea();return;}
+    if(area!==el){restoreArea();area=el;}
+    const parent=el.offsetParent;
+    const scale=parent?.offsetHeight?parent.getBoundingClientRect().height/parent.offsetHeight:1;
+    const p=target.getBoundingClientRect();
+    const lift=Math.max(0,(nativePanelTop-p.top)/(scale||1));
+    if(lift<1){restoreArea();return;}
+    // Native updateBattleAreaPos writes bottom inline. Keep that value intact.
+    const inline=parseFloat(el.style.bottom);
+    const h=document.body.clientHeight;
+    const base=Number.isFinite(inline)?inline:(h<510?120-(510-h):h<540?120:h/2-150);
+    const next=Math.round(base+lift+12)+'px';
+    if(el.style.getPropertyValue('--ta-bl-bottom')!==next)el.style.setProperty('--ta-bl-bottom',next);
+    el.classList.add('ta-bl-area');
   }
   function save(){B.setValue(KEY,config)}
   function findWindow(){return [...document.querySelectorAll('.battle-controller')].find(el=>el.querySelector(':scope > .battle-content') && el.getClientRects().length && getComputedStyle(el).visibility!=='hidden' && !battleEnded(el) && [...el.querySelectorAll('.buttons-wrapper')].some(b=>b.getClientRects().length && getComputedStyle(b).visibility!=='hidden'))||null}
   function restore(){
     restoreArea();
     if(target){target.classList.remove('ta-bl-sized');if(original)for(const [p,v,priority] of original){if(v)target.style.setProperty(p,v,priority);else target.style.removeProperty(p)}}
-    target=null;original=null;lastLayout="";
+    target=null;original=null;lastLayout="";nativePanelTop=null;
   }
   function getChatRight(){
     const matches=[...document.querySelectorAll('.chat-window,.chat-wrapper,[class*="chat-window"],[class*="chat-panel"]')]
@@ -97,6 +105,7 @@
     for(const [p,v,priority] of original){if(v)target.style.setProperty(p,v,priority);else target.style.removeProperty(p)}
     // Measure the native window before resizing, including its actual HUD anchor.
     const native=target.getBoundingClientRect();
+    nativePanelTop=native.top;
     target.classList.add('ta-bl-sized');
     target.style.setProperty('width',width+'px','important');
     target.style.setProperty('height',height+'px','important');
