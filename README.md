@@ -244,3 +244,6 @@ Klawisz Q otwiera/zamyka Minimapa+. Nie przechwytuje Q podczas pisania w polach 
 ### v1.6.81 / Ramki 1.4.2
 - Wolniejsze animacje tylko t-leg i t-art.
 - Moduł wbudowany w loader document-start; wymagana aktualizacja userscriptu w Tampermonkey.
+
+### 1.6.83
+Ramki: statyczne grafiki bez poświaty w depozycie, porcjowanie odczytów stylów i statyczne miniatury ustawień.
