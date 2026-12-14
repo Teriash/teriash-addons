@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Teriash Addons
 // @namespace    https://margonem.pl/
-// @version      1.6.73
+// @version      1.6.74
 // @description  Panel i loader dodatków Teriash do Margonem
 // @author       Teriash
 // @updateURL    https://raw.githubusercontent.com/Teriash/teriash-addons/main/teriash-addons.user.js
@@ -81,6 +81,7 @@
     }
 
     const manifest = JSON.parse(await getText("manifest.json"));
+    console.info("[Teriash Addons] Manifest:", manifest.suiteVersion, manifest.addons.map(a => a.id));
     const saved = GM_getValue("teriashAddons.enabled", {});
     const enabled = {};
 
