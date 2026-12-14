@@ -1,5 +1,5 @@
 {
-  "suiteVersion": "1.6.84",
+  "suiteVersion": "1.6.85",
   "addons": [
     {
       "id": "legendaryPulse",
@@ -49,8 +49,8 @@
       "id": "battleLogs",
       "name": "Logi Walki+",
       "description": "Powiększone okno walki lub pionowy panel po lewej stronie",
-      "version": "0.1.9",
-      "file": "addons/battle-logs-v019.js",
+      "version": "0.2.0",
+      "file": "addons/battle-logs-v020.js",
       "defaultEnabled": false,
       "settingsGlobal": "TeriashBattleLogs",
       "settingsMethod": "openSettings"

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Teriash Addons
 // @namespace    https://margonem.pl/
-// @version      1.6.84
+// @version      1.6.85
 // @description  Panel i loader dodatków Teriash do Margonem
 // @author       Teriash
 // @updateURL    https://raw.githubusercontent.com/Teriash/teriash-addons/main/teriash-addons.user.js
@@ -22,7 +22,7 @@
 
   const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
   const BASE = "https://raw.githubusercontent.com/Teriash/teriash-addons/main/";
-  const CACHE = "1.6.84-" + String(Date.now());
+  const CACHE = "1.6.85-" + String(Date.now());
   const url = path => `${BASE}${path}?v=${CACHE}`;
 
   function getText(path) {

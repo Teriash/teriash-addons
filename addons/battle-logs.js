@@ -7,6 +7,7 @@
   let config={...defaults,...(B.getValue(KEY,{})||{})};
   if(config.mode==="left" && config.width===650) {config.width=350;B.setValue(KEY,config)}
   let panel=null,target=null,original=null,interval=null;
+  const props=["width","height","translate"];
   const css=document.createElement('style');
   css.id='ta-battle-logs-css';
   css.textContent=`
@@ -30,28 +31,15 @@
     .battle-controller.ta-bl-sized .right-column>.scroll-wrapper{
       height:100%!important;max-height:100%!important;overflow:hidden!important
     }
-    /* Lewy panel: szerokość logów nie może pozostać natywna (ok. 165px). */
-    .battle-controller.ta-bl-sized .battle-content>.left-column{
-      left:12px!important;right:12px!important;width:auto!important;max-width:none!important;
-    }
-    .battle-controller.ta-bl-sized .left-column>.scroll-wrapper{
-      width:100%!important;max-width:none!important;box-sizing:border-box!important;
-    }
-    .battle-controller.ta-bl-sized .left-column .scroll-wrapper :is(div,ul,li,p,table,tbody,tr,td):not([class*="scrollbar"]):not([class*="scroll-bar"]):not([class*="thumb"]):not([class*="track"]):not([class*="slider"]){
-      max-width:100%!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;
-    }
-    .battle-controller.ta-bl-sized .left-column .ta-bl-log-wide{
-      width:100%!important;max-width:none!important;box-sizing:border-box!important;
-    }
     .battle-controller.ta-bl-sized .battle-content>.buttons-wrapper{bottom:0!important}
     .battle-controller.ta-bl-sized .battle-content>.time-wrapper{top:0!important}
 
   `;
   document.head.appendChild(css);
   function save(){B.setValue(KEY,config)}
-  function findWindow(){return [...document.querySelectorAll('.battle-controller')].find(el=>el.querySelector(':scope > .battle-content'))||null}
+  function findWindow(){return [...document.querySelectorAll('.battle-controller')].find(el=>el.querySelector(':scope > .battle-content') && el.getClientRects().length && getComputedStyle(el).visibility!=='hidden' && !battleEnded(el) && [...el.querySelectorAll('.buttons-wrapper')].some(b=>b.getClientRects().length && getComputedStyle(b).visibility!=='hidden'))||null}
   function restore(){
-    if(target){target.querySelectorAll('.ta-bl-log-wide').forEach(el=>el.classList.remove('ta-bl-log-wide'));target.classList.remove('ta-bl-sized');if(original!==null)target.style.cssText=original}
+    if(target){target.classList.remove('ta-bl-sized');if(original)for(const [p,v,priority] of original){if(v)target.style.setProperty(p,v,priority);else target.style.removeProperty(p)}}
     target=null;original=null;
   }
   function getChatRight(){
@@ -65,26 +53,15 @@
       getComputedStyle(end).visibility!=='hidden' &&
       end.getClientRects().length>0;
   }
-  function widenLogs(){
-    const root=target?.querySelector('.left-column > .scroll-wrapper');
-    if(!root)return;
-    // Rozszerzamy blokowe kontenery tekstu, nie kontrolki przewijania ani ikony.
-    for(const el of root.querySelectorAll('div,ul,li,p,table')){
-      if(el.closest('[class*="scrollbar"],[class*="scroll-bar"],[class*="thumb"],[class*="track"],[class*="slider"]'))continue;
-      if(!el.textContent.trim() || el.classList.contains('ta-bl-log-wide'))continue;
-      const st=getComputedStyle(el);
-      if(['block','flow-root','flex','table','list-item','inline-block'].includes(st.display) && !['absolute','fixed'].includes(st.position))el.classList.add('ta-bl-log-wide');
-    }
-  }
   function apply(){
     if(config.mode==='normal'){restore();return}
     const found=findWindow();
 
-    if(found!==target){restore();if(found){target=found;original=found.style.cssText}}
+    if(found!==target){restore();if(found){target=found;original=props.map(p=>[p,found.style.getPropertyValue(p),found.style.getPropertyPriority(p)])}}
     if(!target || !target.isConnected)return;
     // Po zakończeniu walki oddajemy cały panel Margonem:
     // gra sama obsługuje przycisk zamknięcia i otwieranie kolejnej walki.
-    if(battleEnded(target)) return;
+    if(battleEnded(target)){restore();return;}
     const left=Math.max(12,Math.ceil(getChatRight()+12));
     const top=90,bottom=85;
     const width=Math.min(Math.max(300,Number(config.width)||350),Math.max(300,innerWidth-left-20));
@@ -95,7 +72,7 @@
     // pozycję elementu. Poprzednio pomiar przed zmianą rozmiaru powodował
     // uciekanie okna (natywne centrowanie Margonem).
     target.classList.remove('ta-bl-sized');
-    target.style.cssText=original;
+    for(const [p,v,priority] of original){if(v)target.style.setProperty(p,v,priority);else target.style.removeProperty(p)}
     target.classList.add('ta-bl-sized');
     target.style.setProperty('width',width+'px','important');
     target.style.setProperty('height',height+'px','important');
@@ -106,7 +83,6 @@
     const y=config.mode==='left'?top:Math.max(top,innerHeight-height-bottom);
     target.style.setProperty('translate',
       `${Math.round(x-base.left)}px ${Math.round(y-base.top)}px`,'important');
-    widenLogs();
     // Rodzic może przycinać panel. W takim wypadku nie wymuszamy
     // ryzykownego przesuwania DOM ani ingerencji w mechanikę walki.
 
@@ -142,7 +118,7 @@
   }
   function closeSettings(){panel?.remove();panel=null}
   function destroy(){closeSettings();restore();clearInterval(interval);css.remove();delete window.TeriashBattleLogs}
-  interval=setInterval(()=>{if(config.mode!=="normal")apply()},850);
+  interval=setInterval(()=>{if(config.mode!=="normal")apply()},250);
   window.TeriashBattleLogs={openSettings,closeSettings,destroy};
   if(config.mode!=="normal")apply();
 })();
