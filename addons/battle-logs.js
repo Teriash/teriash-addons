@@ -30,6 +30,19 @@
     .battle-controller.ta-bl-sized .right-column>.scroll-wrapper{
       height:100%!important;max-height:100%!important;overflow:hidden!important
     }
+    /* Lewy panel: szerokość logów nie może pozostać natywna (ok. 165px). */
+    .battle-controller.ta-bl-sized .battle-content>.left-column{
+      left:12px!important;right:12px!important;width:auto!important;max-width:none!important;
+    }
+    .battle-controller.ta-bl-sized .left-column>.scroll-wrapper{
+      width:100%!important;max-width:none!important;box-sizing:border-box!important;
+    }
+    .battle-controller.ta-bl-sized .left-column .scroll-wrapper :is(div,ul,li,p,table,tbody,tr,td):not([class*="scrollbar"]):not([class*="scroll-bar"]):not([class*="thumb"]):not([class*="track"]):not([class*="slider"]){
+      max-width:100%!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;
+    }
+    .battle-controller.ta-bl-sized .left-column .ta-bl-log-wide{
+      width:100%!important;max-width:none!important;box-sizing:border-box!important;
+    }
     .battle-controller.ta-bl-sized .battle-content>.buttons-wrapper{bottom:0!important}
     .battle-controller.ta-bl-sized .battle-content>.time-wrapper{top:0!important}
 
@@ -38,7 +51,7 @@
   function save(){B.setValue(KEY,config)}
   function findWindow(){return [...document.querySelectorAll('.battle-controller')].find(el=>el.querySelector(':scope > .battle-content'))||null}
   function restore(){
-    if(target){target.classList.remove('ta-bl-sized');if(original!==null)target.style.cssText=original}
+    if(target){target.querySelectorAll('.ta-bl-log-wide').forEach(el=>el.classList.remove('ta-bl-log-wide'));target.classList.remove('ta-bl-sized');if(original!==null)target.style.cssText=original}
     target=null;original=null;
   }
   function getChatRight(){
@@ -51,6 +64,17 @@
     return !!end && getComputedStyle(end).display!=='none' &&
       getComputedStyle(end).visibility!=='hidden' &&
       end.getClientRects().length>0;
+  }
+  function widenLogs(){
+    const root=target?.querySelector('.left-column > .scroll-wrapper');
+    if(!root)return;
+    // Rozszerzamy blokowe kontenery tekstu, nie kontrolki przewijania ani ikony.
+    for(const el of root.querySelectorAll('div,ul,li,p,table')){
+      if(el.closest('[class*="scrollbar"],[class*="scroll-bar"],[class*="thumb"],[class*="track"],[class*="slider"]'))continue;
+      if(!el.textContent.trim() || el.classList.contains('ta-bl-log-wide'))continue;
+      const st=getComputedStyle(el);
+      if(['block','flow-root','flex','table','list-item','inline-block'].includes(st.display) && !['absolute','fixed'].includes(st.position))el.classList.add('ta-bl-log-wide');
+    }
   }
   function apply(){
     if(config.mode==='normal'){restore();return}
@@ -82,6 +106,7 @@
     const y=config.mode==='left'?top:Math.max(top,innerHeight-height-bottom);
     target.style.setProperty('translate',
       `${Math.round(x-base.left)}px ${Math.round(y-base.top)}px`,'important');
+    widenLogs();
     // Rodzic może przycinać panel. W takim wypadku nie wymuszamy
     // ryzykownego przesuwania DOM ani ingerencji w mechanikę walki.
 
