@@ -1,5 +1,5 @@
 {
-  "suiteVersion": "1.6.78",
+  "suiteVersion": "1.6.79",
   "addons": [
     {
       "id": "legendaryPulse",
@@ -68,9 +68,9 @@
     {
       "id": "itemFrames",
       "name": "Ramki przedmiotów",
-      "description": "30 wariantów ramek z wypełnieniem i regulowaną poświatą",
-      "version": "1.3.1",
-      "file": "addons/item-frames-v131.js",
+      "description": "40 wariantów ramek, w tym 10 animowanych, z regulowaną poświatą",
+      "version": "1.4.0",
+      "file": "addons/item-frames-v140.js",
       "defaultEnabled": false,
       "settingsGlobal": "TeriashItemFrames",
       "settingsMethod": "openSettings"
