@@ -237,3 +237,6 @@ Klawisz Q otwiera/zamyka Minimapa+. Nie przechwytuje Q podczas pisania w polach 
 ## v1.6.37
 - Minimapa+: zakres Loot z oryginalnego Engine.groupingRange.getGroupingRange(level), zamiast 70-130%.
 - Maksymalny poziom postaci 500; gorna granica przedzialu lootu nie jest obcinana.
+
+### v1.4.1
+- Animowane ramki: cykle 2,5–3 s z przerwą i wyraźniejszymi efektami krawędzi.
