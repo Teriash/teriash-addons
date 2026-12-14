@@ -10,6 +10,9 @@
   const css=document.createElement('style');
   css.id='ta-battle-logs-css';
   css.textContent=`
+    .battle-controller.ta-bl-sized .toggle-battle{visibility:hidden!important;pointer-events:none!important}
+    .ta-bl-gear{position:absolute;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0;border:1px solid #536984;border-radius:4px;background:#17243a;color:#e5edf8;font:18px Arial,sans-serif;cursor:pointer;z-index:2}
+    .ta-bl-gear:hover{background:#304764}
     .battle-area.ta-bl-area{bottom:var(--ta-bl-bottom)!important}
     #ta-bl-settings{position:fixed;z-index:2147483000;top:110px;left:110px;width:310px;box-sizing:border-box;background:#111b20;color:#e9f4f4;border:1px solid #267784;border-radius:12px;padding:16px;font:13px Arial,sans-serif;box-shadow:0 12px 35px #000a}
     #ta-bl-settings *{box-sizing:border-box}
@@ -64,10 +67,30 @@
     if(el.style.getPropertyValue('--ta-bl-bottom')!==next)el.style.setProperty('--ta-bl-bottom',next);
     el.classList.add('ta-bl-area');
   }
+  let gear=null;
+  function removeGear(){gear?.remove();gear=null;}
+  function syncGear(){
+    const toggle=target?.querySelector('.toggle-battle');
+    if(!toggle||!target.classList.contains('ta-bl-sized')){removeGear();return;}
+    if(!gear||gear.parentElement!==toggle.parentElement){
+      removeGear();gear=document.createElement('button');gear.type='button';gear.className='ta-bl-gear';gear.textContent='⚙';gear.title='Ustawienia Logi Walki+';gear.setAttribute('aria-label',gear.title);
+      gear.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!panel)openSettings();});
+      toggle.parentElement.appendChild(gear);
+    }
+    const style=getComputedStyle(toggle);
+    for(const key of ['top','right','bottom','left','width','height','transform','translate'])if(gear.style[key]!==style[key])gear.style[key]=style[key];
+  }
+  function blockNativeSize(e){
+    if(config.mode==='normal'||!target?.isConnected||!target.classList.contains('ta-bl-sized')||!target.getClientRects().length||battleEnded(target))return;
+    if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.isComposing)return;
+    if(e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;
+    if(e.code==='KeyB'||String(e.key).toLowerCase()==='b'){e.preventDefault();e.stopImmediatePropagation();}
+  }
+  for(const type of ['keydown','keypress','keyup'])window.addEventListener(type,blockNativeSize,true);
   function save(){B.setValue(KEY,config)}
   function findWindow(){return [...document.querySelectorAll('.battle-controller')].find(el=>el.querySelector(':scope > .battle-content') && el.getClientRects().length && getComputedStyle(el).visibility!=='hidden' && !battleEnded(el) && [...el.querySelectorAll('.buttons-wrapper')].some(b=>b.getClientRects().length && getComputedStyle(b).visibility!=='hidden'))||null}
   function restore(){
-    restoreArea();
+    restoreArea();removeGear();
     if(target){target.classList.remove('ta-bl-sized');if(original)for(const [p,v,priority] of original){if(v)target.style.setProperty(p,v,priority);else target.style.removeProperty(p)}}
     target=null;original=null;lastLayout="";nativePanelTop=null;
   }
@@ -124,7 +147,7 @@
     // ryzykownego przesuwania DOM ani ingerencji w mechanikę walki.
 
   }
-  function setMode(mode){config.mode=mode;save();lastLayout="";apply();syncArea();render()}
+  function setMode(mode){config.mode=mode;save();lastLayout="";apply();syncArea();syncGear();render()}
   function pick(){window.mAlert?.('Okno walki jest wykrywane automatycznie. Dodatek zmienia wyłącznie jego wymiary i położenie.')}
   function render(){
     if(!panel)return;
@@ -154,8 +177,8 @@
     panel=document.createElement("div");panel.id="ta-bl-settings";document.body.appendChild(panel);render();
   }
   function closeSettings(){panel?.remove();panel=null}
-  function destroy(){closeSettings();restore();clearInterval(interval);css.remove();delete window.TeriashBattleLogs}
-  interval=setInterval(()=>{if(config.mode!=="normal"){apply();syncArea()}},250);
+  function destroy(){closeSettings();restore();clearInterval(interval);for(const type of ['keydown','keypress','keyup'])window.removeEventListener(type,blockNativeSize,true);css.remove();delete window.TeriashBattleLogs}
+  interval=setInterval(()=>{if(config.mode!=="normal"){apply();syncArea();syncGear()}},250);
   window.TeriashBattleLogs={openSettings,closeSettings,destroy};
-  if(config.mode!=="normal"){apply();syncArea();}
+  if(config.mode!=="normal"){apply();syncArea();syncGear();}
 })();
