@@ -1,5 +1,5 @@
 {
-  "suiteVersion": "1.6.88",
+  "suiteVersion": "1.6.91",
   "addons": [
     {
       "id": "legendaryPulse",
@@ -49,8 +49,8 @@
       "id": "battleLogs",
       "name": "Logi Walki+",
       "description": "Powiększone okno walki lub pionowy panel po lewej stronie",
-      "version": "0.2.3",
-      "file": "addons/battle-logs-v023.js",
+      "version": "0.2.5",
+      "file": "addons/battle-logs.js",
       "defaultEnabled": false,
       "settingsGlobal": "TeriashBattleLogs",
       "settingsMethod": "openSettings"
@@ -70,7 +70,7 @@
       "name": "Ramki przedmiotów",
       "description": "50 wariantów ramek, w tym 20 animowanych, z regulowaną poświatą i tempem",
       "version": "1.5.1",
-      "file": "addons/item-frames-v151.js",
+      "file": "addons/item-frames.js",
       "defaultEnabled": false,
       "settingsGlobal": "TeriashItemFrames",
       "settingsMethod": "openSettings"

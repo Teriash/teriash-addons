@@ -10,6 +10,7 @@
   const css=document.createElement('style');
   css.id='ta-battle-logs-css';
   css.textContent=`
+    .battle-area.ta-bl-area{translate:0 calc(-1 * var(--ta-bl-lift,0px))!important}
     #ta-bl-settings{position:fixed;z-index:2147483000;top:110px;left:110px;width:310px;box-sizing:border-box;background:#111b20;color:#e9f4f4;border:1px solid #267784;border-radius:12px;padding:16px;font:13px Arial,sans-serif;box-shadow:0 12px 35px #000a}
     #ta-bl-settings *{box-sizing:border-box}
     #ta-bl-settings .bl-head{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:bold;margin-bottom:13px}
@@ -18,7 +19,7 @@
     #ta-bl-settings input{width:90px;background:#091317;color:white;border:1px solid #397782;border-radius:5px;padding:6px}
     #ta-bl-settings .bl-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
     #ta-bl-settings .bl-note{font-size:11px;color:#9fb8c0;margin-top:12px;line-height:1.5}
-    .battle-controller.ta-bl-sized{box-sizing:border-box!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;z-index:9999!important}
+    .battle-controller.ta-bl-sized{box-sizing:border-box!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important}
     .battle-controller.ta-bl-sized .battle-content,
     .battle-controller.ta-bl-sized .graphics{box-sizing:border-box!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important}
     .battle-controller.ta-bl-sized .battle-content .left-column,
@@ -38,9 +39,27 @@
 
   `;
   document.head.appendChild(css);
+  // Move the native battle area as a whole; never modify warrior coordinates.
+  let area=null;
+  function restoreArea(){area?.classList.remove('ta-bl-area');area?.style.removeProperty('--ta-bl-lift');if(area)delete area.dataset.taBlLift;area=null;}
+  function syncArea(){
+    const battle=window.Engine?.battle;
+    if(config.mode!=='large'||!target||!battle?.getShow?.()||battle.getEndBattle?.()){restoreArea();return;}
+    const candidates=[...document.querySelectorAll('.battle-area')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+    if(candidates.length!==1){restoreArea();return;}
+    const el=candidates[0];if(area!==el){restoreArea();area=el;}
+    const r=el.getBoundingClientRect(), p=target.getBoundingClientRect();
+    const scale= r.height/(el.offsetHeight||r.height)||1;
+    const old=Number(el.dataset.taBlLift)||0;
+    const naturalBottom=r.bottom+old*scale, naturalTop=r.top+old*scale;
+    const lift=Math.max(0,Math.min((naturalBottom-p.top+12)/scale,(naturalTop-8)/scale));
+    const next=Math.round(lift);
+    if(next!==old||!el.classList.contains('ta-bl-area')){el.style.setProperty('--ta-bl-lift',next+'px');el.dataset.taBlLift=String(next);el.classList.add('ta-bl-area');}
+  }
   function save(){B.setValue(KEY,config)}
   function findWindow(){return [...document.querySelectorAll('.battle-controller')].find(el=>el.querySelector(':scope > .battle-content') && el.getClientRects().length && getComputedStyle(el).visibility!=='hidden' && !battleEnded(el) && [...el.querySelectorAll('.buttons-wrapper')].some(b=>b.getClientRects().length && getComputedStyle(b).visibility!=='hidden'))||null}
   function restore(){
+    restoreArea();
     if(target){target.classList.remove('ta-bl-sized');if(original)for(const [p,v,priority] of original){if(v)target.style.setProperty(p,v,priority);else target.style.removeProperty(p)}}
     target=null;original=null;lastLayout="";
   }
@@ -96,7 +115,7 @@
     // ryzykownego przesuwania DOM ani ingerencji w mechanikę walki.
 
   }
-  function setMode(mode){config.mode=mode;save();lastLayout="";apply();render()}
+  function setMode(mode){config.mode=mode;save();lastLayout="";apply();syncArea();render()}
   function pick(){window.mAlert?.('Okno walki jest wykrywane automatycznie. Dodatek zmienia wyłącznie jego wymiary i położenie.')}
   function render(){
     if(!panel)return;
@@ -127,7 +146,7 @@
   }
   function closeSettings(){panel?.remove();panel=null}
   function destroy(){closeSettings();restore();clearInterval(interval);css.remove();delete window.TeriashBattleLogs}
-  interval=setInterval(()=>{if(config.mode!=="normal")apply()},250);
+  interval=setInterval(()=>{if(config.mode!=="normal"){apply();syncArea()}},250);
   window.TeriashBattleLogs={openSettings,closeSettings,destroy};
-  if(config.mode!=="normal")apply();
+  if(config.mode!=="normal"){apply();syncArea();}
 })();
