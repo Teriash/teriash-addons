@@ -1,5 +1,5 @@
 {
-  "suiteVersion": "1.6.69",
+  "suiteVersion": "1.6.73",
   "addons": [
     {
       "id": "legendaryPulse",
@@ -59,10 +59,20 @@
       "id": "minimapPlus",
       "name": "Minimapa+",
       "description": "Mapa terenu, NPC, potwory (takze lvl 0), gracze, przejscia i przedmioty lezace na ziemi",
-      "version": "0.5.40",
+      "version": "0.5.43",
       "file": "addons/minimap-plus.js",
       "defaultEnabled": false,
       "settingsGlobal": "TeriashMinimapPlus",
+      "settingsMethod": "openSettings"
+    },
+    {
+      "id": "itemFrames",
+      "name": "Ramki przedmiotów",
+      "description": "Kolorowe ramki z wypełnieniem i regulowaną poświatą",
+      "version": "1.1.0",
+      "file": "addons/item-frames.js",
+      "defaultEnabled": false,
+      "settingsGlobal": "TeriashItemFrames",
       "settingsMethod": "openSettings"
     }
   ]
