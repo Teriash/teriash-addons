@@ -74,14 +74,14 @@ Klanowicze Online v1.0.1: moduł sam wywołuje natywne `_g("clan&a=members")`, w
 - Minimalna szerokość: 210 px.
 - Minimalna wysokość: 75 px.
 
-## v1.2.0
+## v1.3.0
 - Usunięto zbędne komunikaty diagnostyczne z konsoli.
 - Klanowicze Online: naprawiono wielokrotne opakowywanie `Engine.communication.parseJSON`.
 - Dodano blokadę jednego aktywnego zapytania `clan&a=members` naraz.
 - Podczas przelogowania dodatek czeka na gotowy obiekt bohatera i komunikacji.
 - Automatyczne pobieranie listy jest ograniczone do jednego zapytania na 10 sekund.
 
-## v1.2.1
+## v1.3.0
 - Klanowicze Online: dodano sortowanie listy.
 - Dostępne tryby: nazwa A-Z, nazwa Z-A, level rosnąco i level malejąco.
 - Wybrany sposób sortowania jest zapamiętywany.
