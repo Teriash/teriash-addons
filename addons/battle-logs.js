@@ -11,7 +11,7 @@
   css.id='ta-battle-logs-css';
   css.textContent=`
     .battle-controller.ta-bl-sized .toggle-battle{visibility:hidden!important;pointer-events:none!important}
-    .ta-bl-gear{position:absolute;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0;border:1px solid #536984;border-radius:4px;background:#17243a;color:#e5edf8;font:18px Arial,sans-serif;cursor:pointer;z-index:2}
+    .battle-controller.ta-bl-sized > .ta-bl-gear{position:absolute;top:8px;right:5px;width:22px;height:22px;left:auto;bottom:auto;transform:none;translate:none;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0;border:1px solid #536984;border-radius:4px;background:#17243a;color:#e5edf8;font:18px Arial,sans-serif;cursor:pointer;z-index:2}
     .ta-bl-gear:hover{background:#304764}
     .battle-area.ta-bl-area{bottom:var(--ta-bl-bottom)!important}
     #ta-bl-settings{position:fixed;z-index:2147483000;top:110px;left:110px;width:310px;box-sizing:border-box;background:#111b20;color:#e9f4f4;border:1px solid #267784;border-radius:12px;padding:16px;font:13px Arial,sans-serif;box-shadow:0 12px 35px #000a}
@@ -63,7 +63,7 @@
     const inline=parseFloat(el.style.bottom);
     const h=document.body.clientHeight;
     const base=Number.isFinite(inline)?inline:(h<510?120-(510-h):h<540?120:h/2-150);
-    const next=Math.round(base+lift+12)+'px';
+    const next=Math.round(base+Math.max(0,lift-48))+'px';
     if(el.style.getPropertyValue('--ta-bl-bottom')!==next)el.style.setProperty('--ta-bl-bottom',next);
     el.classList.add('ta-bl-area');
   }
@@ -72,13 +72,11 @@
   function syncGear(){
     const toggle=target?.querySelector('.toggle-battle');
     if(!toggle||!target.classList.contains('ta-bl-sized')){removeGear();return;}
-    if(!gear||gear.parentElement!==toggle.parentElement){
+    if(!gear||gear.parentElement!==target){
       removeGear();gear=document.createElement('button');gear.type='button';gear.className='ta-bl-gear';gear.textContent='⚙';gear.title='Ustawienia Logi Walki+';gear.setAttribute('aria-label',gear.title);
       gear.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!panel)openSettings();});
-      toggle.parentElement.appendChild(gear);
+      target.appendChild(gear);
     }
-    const style=getComputedStyle(toggle);
-    for(const key of ['top','right','bottom','left','width','height','transform','translate'])if(gear.style[key]!==style[key])gear.style[key]=style[key];
   }
   function blockNativeSize(e){
     if(config.mode==='normal'||!target?.isConnected||!target.classList.contains('ta-bl-sized')||!target.getClientRects().length||battleEnded(target))return;
